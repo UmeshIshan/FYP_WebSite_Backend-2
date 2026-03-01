@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+lightgbm
+joblib
+numpy
+pydantic
+sentence-transformers

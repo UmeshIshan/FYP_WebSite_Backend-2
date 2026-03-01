@@ -1,0 +1,55 @@
+services:
+  selenium:
+    image: selenium/standalone-chrome:4.25.0
+    platform: linux/amd64
+    shm_size: 2gb
+    ports:
+      - "4444:4444"
+      - "7900:7900"
+    environment:
+      - SE_NODE_MAX_SESSIONS=1
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true
+      - SE_OPENTELEMETRY_ENABLED=false
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4444/wd/hub/status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    restart: unless-stopped
+
+
+  ml:
+    build: ./ml-api
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  runner:
+    build: ./runner-api
+    ports:
+      - "8080:8080"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/fyp_runner
+      - JWT_SECRET=please-change-this-to-a-long-random-secret
+      - SELENIUM_REMOTE_URL=http://selenium:4444/wd/hub
+      - HEAL_API_URL=http://ml:8000/heal
+      - LIVE_VIEW_URL=http://localhost:7900/?autoconnect=1&resize=scale&password=secret
+      - SE_VNC_NO_PASSWORD=true
+      - SE_SCREEN_WIDTH=1920
+      - SE_SCREEN_HEIGHT=1080
+      - SE_SCREEN_DEPTH=24
+      - SE_SCREEN_DPI=96
+    depends_on:
+      selenium:
+        condition: service_healthy
+      ml:
+        condition: service_started
+      mongo:
+        condition: service_started
+    restart: unless-stopped

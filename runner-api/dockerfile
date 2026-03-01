@@ -1,0 +1,29 @@
+# ---- Build stage ----
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+
+# 1) Install local framework JAR into container Maven repo
+COPY libs/FYP_Self_Healing_Automation_Framework-1.0-SNAPSHOT.jar /tmp/framework.jar
+RUN mvn -q install:install-file \
+  -Dfile=/tmp/framework.jar \
+  -DgroupId=com.fyp \
+  -DartifactId=FYP_Self_Healing_Automation_Framework \
+  -Dversion=1.0-SNAPSHOT \
+  -Dpackaging=jar
+
+# 2) Copy runner source and build
+COPY pom.xml .
+COPY src ./src
+
+# Build runner JAR
+RUN mvn -q clean package -DskipTests
+
+# ---- Run stage ----
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+
+# Copy the built jar from build stage
+COPY --from=build /app/target/*.jar app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java","-jar","app.jar"]
