@@ -17,10 +17,6 @@ public class DashboardStatsResponse {
   public long healed;
   public long nonHealed;
 
-  // Kept for backward compatibility / debugging
-  public long healedRuns;
-  public long nonHealedRuns;
-
   // Healing event totals across recent runs
   public long healedCountTotal;
   public long nonHealedCountTotal;

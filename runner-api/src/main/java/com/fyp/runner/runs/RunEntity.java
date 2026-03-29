@@ -5,10 +5,12 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
+//Represents a single test run stored in the MongoDB "runs" collection.
+
 @Document("runs")
 public class RunEntity {
   @Id
-  public String id; // runId
+  public String id;
 
   public String userId;
   public String userEmail;
@@ -22,11 +24,7 @@ public class RunEntity {
 
   public String errorMessage;
 
-  /**
-   * Healing metrics (best-effort) derived from log lines.
-   *
-   * healedEvents is kept for backward compatibility with earlier builds.
-   */
+  // Healing metrics — counted from log lines during execution
   public long healedEvents;
   public long healedCount;
   public long nonHealedCount;

@@ -2,6 +2,8 @@ package com.fyp.runner.runtime;
 
 import org.codehaus.janino.SimpleCompiler;
 
+// Compiles user-written Java code snippets into real executable Java classes at runtime.
+
 public class JaninoScriptCompiler {
 
   public CompiledScript compile(String scriptBody) {

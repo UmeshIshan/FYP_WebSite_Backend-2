@@ -5,6 +5,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
+// Represents a single log line from a test run, stored in the "run_logs" MongoDB collection.
+
 @Document("run_logs")
 public class RunLogEntity {
   @Id

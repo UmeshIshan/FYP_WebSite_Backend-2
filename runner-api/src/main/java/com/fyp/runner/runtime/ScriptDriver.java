@@ -20,8 +20,15 @@ public class ScriptDriver {
 
   public void sendKeys(String locator, String text) { webUI.sendKeys(parse(locator), text); }
 
-  public void open(String url) { webUI.openURL(url); }
+  public void open(String url) {
+     webUI.openURL(url); 
+  }
 
+  public String getText(String locator) {
+    return webUI.getText(parse(locator));
+}
+
+  // Parses a locator string and converts it to a Selenium By object.
   private By parse(String locator) {
     locator = locator.trim();
     if (locator.startsWith("css=")) return By.cssSelector(locator.substring(4));

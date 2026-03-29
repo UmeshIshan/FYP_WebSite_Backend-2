@@ -47,8 +47,4 @@ public class JwtService {
         .getSubject();
   }
 
-  // Optional: Keep backward compatibility
-  public String getEmailFromToken(String token) {
-    return getEmail(token);
-  }
 }

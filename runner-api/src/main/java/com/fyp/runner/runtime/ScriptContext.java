@@ -5,6 +5,8 @@ import com.fyp.runner.ws.RunLogsWebSocketHandler;
 import org.testng.asserts.SoftAssert;
 
 public class ScriptContext {
+
+  // The browser action helper - the script calls driver
   public final ScriptDriver driver;
   public final SoftAssert softAssert = new SoftAssert();
 
@@ -18,16 +20,16 @@ public class ScriptContext {
   }
 
   public void log(String line) {
-    // Also print in backend console
+    // Print to the backend server console for debugging
     System.out.println(line);
 
-    // Prefer framework log bridge (so we persist logs + stream to UI).
+    // Try to send through the framework log bridge to save in db and stream to UI
     try {
       RunLogContext.log(line);
       return;
     } catch (Exception ignored) {}
 
-    // Fallback
+   // If the framework bridge is not available, send directly over WebSocket
     ws.sendLine(runId, line);
   }
 }

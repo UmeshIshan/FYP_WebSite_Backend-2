@@ -12,6 +12,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.regex.Pattern;
 
+//Service responsible for all MongoDB read and write operations related to test runs.
+
 @Service
 public class RunPersistenceService {
 

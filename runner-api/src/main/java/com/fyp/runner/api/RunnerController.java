@@ -21,10 +21,15 @@ public class RunnerController {
     this.users = users;
   }
 
+  /* Receives a test name and script from the frontend,then starts executing it in the background.*/
+
   @PostMapping("/execute")
   public RunScriptResponse execute(@Valid @RequestBody RunScriptRequest req) {
+     // verify the user is authenticated
     String email = (String) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     User u = users.findByEmail(email).orElseThrow();
+
+    // Pass the user details and test script to the service to start execution
     return service.start(u.getId(), u.getEmail(), req.testName, req.script);
   }
 }

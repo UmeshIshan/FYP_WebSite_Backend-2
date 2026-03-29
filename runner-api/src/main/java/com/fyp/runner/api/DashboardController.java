@@ -7,6 +7,8 @@ import com.fyp.runner.runs.RunPersistenceService;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+//REST controller that provides statistics for the Dashboard page.
+
 @RestController
 @RequestMapping("/dashboard")
 @CrossOrigin(origins = "*")
@@ -20,11 +22,15 @@ public class DashboardController {
     this.users = users;
   }
 
+  //Returns all statistics for the logged-in user
+
   @GetMapping("/stats")
   public DashboardStatsResponse stats() {
+    // Identify who is making the request using their JWT token
     String email = (String) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
     User u = users.findByEmail(email).orElseThrow();
 
+    // Fetch all aggregated stats for this user from MongoDB
     RunPersistenceService.DashboardStats s = persistence.buildUserStats(u.getId());
 
     DashboardStatsResponse r = new DashboardStatsResponse();
@@ -36,11 +42,7 @@ public class DashboardController {
     r.passedRuns = s.passedRuns;
     r.failedRuns = s.failedRuns;
 
-    // Backward-compatible fields
-    r.healedRuns = s.healedRuns;
-    r.nonHealedRuns = s.nonHealedRuns;
-
-    // Totals used by UI
+    // Healing event totals used by the bar chart on the dashboard
     r.healedCountTotal = s.healedCountTotal;
     r.nonHealedCountTotal = s.nonHealedCountTotal;
     r.healed = s.healedCountTotal;
