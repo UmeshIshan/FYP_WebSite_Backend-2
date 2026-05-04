@@ -359,17 +359,14 @@ def build_feature_rows(old: OldElement, candidates: List[Candidate]) -> List[dic
         max_tlen = max(old_tlen, new_tlen) or 1
 
         row = {
-            # ── Position features ───────────────────────────────────────────
+            # Tier 1 — Text features
+
             "idx_distance"          : abs(c_idx - old_idx),                                            # How far apart they are in the DOM list
             "idx_distance_log"      : float(np.log1p(abs(c_idx - old_idx))),                           # Log-scaled version
-
-            # ── Text length features ─────────────────────────────────────────
             "old_text_len"          : old_tlen,
             "new_text_len"          : new_tlen,
             "len_diff"              : abs(old_tlen - new_tlen),                                        # Difference in text length
             "text_len_ratio"        : float(min(old_tlen, new_tlen) / max_tlen),                       # How similar the lengths are
-
-            # ── Text match features ──────────────────────────────────────────
             "text_exact"            : int(old_text == new_text and old_text != ""),                                                 # Texts are identical
             "text_substr"           : int(old_text != "" and new_text != "" and (old_text in new_text or new_text in old_text)),    # One text contains the other
             "old_text_empty"        : int(old_text == ""),                                                                          # Old element had no text
@@ -380,26 +377,27 @@ def build_feature_rows(old: OldElement, candidates: List[Candidate]) -> List[dic
             "n_candidates"          : n_cands,             # Total number of candidates
             "candidate_rank_by_text": int(ranks[i]),       # Rank of this candidate by text similarity
 
-            # ── AI semantic similarity features ─────────────────────────────
+            # Tier 2 - SBERT semantic features
+
             "semantic_sim"          : float(np.dot(old_emb, cand_emb)),                       # Overall element similarity
             "parent_text_sim"       : float(np.dot(old_parent_emb,  cand_parent_emb)),        # Parent context similarity
             "sibling_text_sim"      : float(np.dot(old_sibling_emb, cand_sibling_emb)),       # Sibling context similarity
             "child_text_sim"        : float(np.dot(old_child_emb,   cand_child_emb)),         # Child content similarity
             "context_text_sim"      : float(np.dot(old_ctx_emb,     cand_ctx_emb)),           # Surrounding text similarity
 
-            # ── Structural features ──────────────────────────────────────────
+            # Tier 3 - DOM structural features
+
             "tag_match"             : int(old_tag != "" and old_tag == new_tag),               # Same HTML tag (e.g. both <button>)
             "depth_diff"            : abs(safe_float(old.domDepth) - safe_float(c.domDepth)),  # DOM depth difference
             "parent_tag_match"      : int(norm(old.parentTag) != "" and norm(old.parentTag) == norm(c.parentTag)),  # Same parent tag
-
-             # ── Attribute match features ─────────────────────────────────────
             "id_match"              : int(bool(norm(old.id)) and norm(old.id) == norm(c.id)),   # Exact id match
             "class_jaccard"         : class_jaccard(old.className, c.className),                # CSS class overlap
             "aria_match"            : int(bool(norm(old.ariaLabel)) and norm(old.ariaLabel) == norm(c.ariaLabel)),  # Exact aria-label match
             "xpath_token_sim"       : xpath_token_sim(old.xpath, c.xpath),                      # XPath word overlap
             "xpath_len_diff"        : float(abs(len(old.xpath or "") - len(c.xpath or ""))),    # XPath length difference
 
-             # ── Attribute sequence similarity features ───────────────────────
+            # Tier 4 — Rich attribute features
+
             "label_seqsim"          : seq_sim(old.labelText,      c.labelText),         # Form label similarity
             "heading_seqsim"        : seq_sim(old.headingContext,  c.headingContext),   # Nearest heading similarity
             "aria_seqsim"           : seq_sim(old.ariaLabel,       c.ariaLabel),        # Aria label similarity
@@ -407,40 +405,32 @@ def build_feature_rows(old: OldElement, candidates: List[Candidate]) -> List[dic
             "title_seqsim"          : seq_sim(old.title,           c.title),            # Title attribute similarity
             "id_seqsim"             : seq_sim(old.id,              c.id),               # id attribute similarity
             "name_seqsim"           : seq_sim(old.name,            c.name),             # name attribute similarity
-
-            # ── Context / neighbourhood features ────────────────────────────
             "ancestor_jaccard"      : jaccard(old.ancestorChain,   c.ancestorChain),  # Common ancestor tags
             "parent_seqsim"         : seq_sim(old.parentText,      c.parentText),     # Parent text similarity
             "sibling_before_jaccard": jaccard(old.siblingText,     c.siblingBefore),  # Matches element before
             "sibling_after_jaccard" : jaccard(old.siblingText,     c.siblingAfter),   # Matches element after
             "nearby_jaccard"        : jaccard(old.nearbyText,      c.nearbyText),     # Nearby text overlap
-
-            # ── Element state features ───────────────────────────────────────
             "role_match"            : int(bool(norm(old.role))  and norm(old.role)  == norm(c.role)),   # Same ARIA role
             "type_match"            : int(bool(norm(old.type))  and norm(old.type)  == norm(c.type)),   # Same input type
             "visible_match"         : int(bool(old.isVisible) == bool(c.isVisible)),  # Same visibility
             "enabled_match"         : int(bool(old.isEnabled) == bool(c.isEnabled)),  # Same enabled state
             "dom_depth_diff"        : abs(safe_float(old.domDepth) - safe_float(c.domDepth)),  # DOM depth difference
+            "id_subset"         : token_subset(old.id,        c.id),                           # old id tokens inside new id
+            "dataTestId_subset" : token_subset(old.dataTestId, c.dataTestId),                  # old dataTestId tokens inside new
+            "attr_subset_any"   : int(                                                         # any attribute has subset match
+                bool(token_subset(old.id,        c.id)) or
+                bool(token_subset(old.dataTestId, c.dataTestId)) or
+                bool(token_subset(old.name,       c.name))
+            ),
 
-            # ── Screen position / geometry features ──────────────────────────
+            # Tier 5 — Geometry features
+            
             **geo_features(
                 safe_float(old.bboxX), safe_float(old.bboxY),
                 safe_float(old.bboxW), safe_float(old.bboxH),
                 safe_float(c.bboxX),   safe_float(c.bboxY),
                 safe_float(c.bboxW),   safe_float(c.bboxH),
-            ),
-            # ── NEW: attribute subset features (rank #11, #14 in model) ──────
-            # token_subset=1 when all tokens of old attr are in candidate attr.
-            # Directly captures attr-drift healing:
-            #   old.id='backpack' → candidate.id='add-to-cart-sauce-labs-backpack'
-            #   token_subset('backpack', 'add-to-cart-sauce-labs-backpack') = 1
-            "id_subset"         : token_subset(old.id,        c.id),
-            "dataTestId_subset" : token_subset(old.dataTestId, c.dataTestId),
-            "attr_subset_any"   : int(
-                bool(token_subset(old.id,        c.id)) or
-                bool(token_subset(old.dataTestId, c.dataTestId)) or
-                bool(token_subset(old.name,       c.name))
-            ),
+            ),        
         }
 
         for f in FEATURES:
